@@ -1343,6 +1343,10 @@
             }
         </script>
         <script>
+            const date = new Date();
+            const currentDay = Math.floor(Date.UTC(date.getUTCFullYear(), date.getMonth(), date.getDate()) / 86400000);
+            localStorage.setItem("ccg-last-visit", currentDay);
+
             var favorites = JSON.parse(localStorage.getItem("ccg-favorites")) || [];
 
             function addFavorite(name) {
