@@ -1343,10 +1343,6 @@
             }
         </script>
         <script>
-            const date = new Date();
-            const currentDay = Math.floor(Date.UTC(date.getUTCFullYear(), date.getMonth(), date.getDate()) / 86400000);
-            localStorage.setItem("ccg-last-visit", currentDay);
-
             var favorites = JSON.parse(localStorage.getItem("ccg-favorites")) || [];
 
             function addFavorite(name) {
@@ -1602,6 +1598,21 @@
                         }
                     }
                 }
+            </script>
+            <script>
+                if (window.parent.gtag) {
+                    const date = new Date();
+                    const currentDay = Math.floor(Date.UTC(date.getUTCFullYear(), date.getMonth(), date.getDate()) / 86400000);
+                    const savedDay = localStorage.getItem("ccg-last-visit");
+
+                    if (!savedDay || savedDay > currentDay) {
+                        window.parent.gtag("event", "daily_first_visit", {hiatus: 0});
+                    } else if (savedDay < currentDay) {
+                        window.parent.gtag("event", "daily_first_visit", {hiatus: currentDay - savedDay});
+                    }
+
+                    localStorage.setItem("ccg-last-visit", currentDay);
+                } 
             </script>
         </div>
     </body>
