@@ -1634,14 +1634,16 @@
                     const date = new Date();
                     const currentDay = Math.floor(Date.UTC(date.getUTCFullYear(), date.getMonth(), date.getDate()) / 86400000);
                     const savedDay = localStorage.getItem("ccg-last-visit");
-
-                    if (!savedDay || savedDay > currentDay) {
-                        window.parent.gtag("event", "daily_first_visit", {hiatus: 0});
-                    } else if (savedDay < currentDay) {
-                        window.parent.gtag("event", "daily_first_visit", {hiatus: currentDay - savedDay});
+                    try { 
+                        localStorage.setItem("ccg-last-visit", currentDay);
+                        if (!savedDay || savedDay > currentDay) {
+                            window.parent.gtag("event", "daily_first_visit", {hiatus: 0});
+                        } else if (savedDay < currentDay) {
+                            window.parent.gtag("event", "daily_first_visit", {hiatus: currentDay - savedDay});
+                        }
+                    } catch (e) {
+                        console.log("error accessing local storage");
                     }
-
-                    localStorage.setItem("ccg-last-visit", currentDay);
                 } 
             </script>
         </div>
