@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Test Punch</title>
+        <style>
+            #code {
+                width: 95vw;
+                height: 85vh;
+            }
+        </style>
+    </head>
+    <body>
+        <button id="test">Test</button><br>
+        <textarea id="code"></textarea>
+        <script>
+            document.getElementById("test").addEventListener("click", () => {
+                let code = document.getElementById("code").value;
+                let testWindow = window.open("", "_blank");
+                testWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                        <head>
+                            <title>TP Window</title>
+                            <style>
+                                body, html {
+                                    margin: 0px;
+                                    padding: 0px;
+                                    overflow: hidden;
+                                }
+                                iframe {
+                                    height: 100vh;
+                                    width: 100%;
+                                    border: 0px;
+                                }
+                            </style>
+                        </head>
+                        <body>
+                        </body>
+                    </html>
+                `);
+                let testFrame = testWindow.document.createElement("iframe");
+                testFrame.srcdoc = code;
+                testWindow.document.body.append(testFrame);
+                testFrame.contentWindow.addEventListener("DOMContentLoaded", () => {
+                    testWindow.document.title = testFrame.contentWindow.document.title;
+                });
+            });
+        </script>
+    </body>
+</html>
