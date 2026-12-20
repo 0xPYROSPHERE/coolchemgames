@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Unity WebGL Player | PlantsVsZombiesRH</title>
+    <base href="https://cdn.jsdelivr.net/gh/0xPYROSPHERE/coolchemgames@main/pvzfusion/">
+  </head>
+  <body style="text-align: center; padding: 0; border: 0; margin: 0;">
+    <canvas id="unity-canvas" width=960 height=600 tabindex="-1" style="width: 960px; height: 600px; background: #000000"></canvas>
+    <div id="download-progress"></div>
+    <script src="Build/build.loader.js"></script>
+    <script>
+        let parts = {data: Array(10), wasm: Array(2)};
+        let transferredSize = 0;
+        const progressElement = document.getElementById("download-progress");
+
+        function updateText(size) {
+            transferredSize += size;
+            progressElement.textContent = `${Math.floor(transferredSize / 1024)} MB`;
+        }
+
+        function combineArrays(arrays, totalLength) {
+            const total = new Uint8Array(totalLength);
+            let fillIndex = 0;
+            for (array of arrays) {
+                total.set(array, fillIndex);
+                fillIndex += array.length;
+            }
+            return total;
+        }
+
+        async function readPart(filename, index) {
+            const response = await fetch(`Build/build.${filename}.${String(index + 1).padStart(3, "0")}`);
+            const chunks = [];
+            let partLength = 0;
+            for await (const chunk of response.body) {
+                chunks.push(chunk);
+                partLength += chunk.length;
+                updateText(chunk.length);
+            }
+            const part = combineArrays(chunks, partLength);
+            parts[filename][index] = part;
+        }
+
+        async function loadGame() {
+            const promises = [];
+            for (i=0;i<10;i++) {promises.push(readPart("data", i))};
+            for (i=0;i<2;i++) {promises.push(readPart("wasm", i))};
+            await Promise.all(promises);
+            let dataLength = 0;
+            for (part in parts.data) {dataLength += part.length};
+            const dataBlob = URL.createObjectURL(new Blob(combineArrays(parts.data, dataLength)));
+            let wasmLength = 0;
+            for (part in parts.wasm) {wasmLength += part.length};
+            const wasmBlob = URL.createObjectURL(new Blob(combineArrays(parts.wasm, wasmLength)));
+
+            createUnityInstance(document.querySelector("#unity-canvas"), {
+                dataUrl: dataBlob,
+                frameworkUrl: "Build/build.framework.js",
+                codeUrl: wasmBlob,
+                streamingAssetsUrl: "StreamingAssets",
+                companyName: "LanPiaoPiao",
+                productName: "PlantsVsZombiesRH",
+                productVersion: "1.0",
+            });
+        }
+    </script>
+    <script>
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+
+        var canvas = document.querySelector("#unity-canvas");
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.position = "fixed";
+
+        document.body.style.textAlign = "left";
+      }
+    </script>
+  </body>
+</html>
