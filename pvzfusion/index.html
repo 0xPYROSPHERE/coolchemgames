@@ -3,21 +3,48 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sigmar&display=block" rel="stylesheet">
     <title>Unity WebGL Player | PlantsVsZombiesRH</title>
-    <base href="https://cdn.jsdelivr.net/gh/0xPYROSPHERE/coolchemgames@main/pvzfusion/">
+    <base href="https://cdn.jsdelivr.net/gh/0xPYROSPHERE/coolchemgames@f9e093e78b2860fc3c789e9ca7852f42d3426ecf/pvzfusion/">
+    <style>
+        body, html {
+            margin: 0px;
+            padding: 0px;
+            background-color: black;
+            overflow: hidden;
+        }
+
+        #unity-canvas {
+            height: 100vh !important;
+            width: 100vw !important;
+            border: 0px;
+        }
+
+        #download-progress {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            font-family: 'Sigmar';
+            color: white;
+        }
+    </style>
   </head>
   <body style="text-align: center; padding: 0; border: 0; margin: 0;">
-    <canvas id="unity-canvas" width=960 height=600 tabindex="-1" style="width: 960px; height: 600px; background: #000000"></canvas>
+    <canvas id="unity-canvas" tabindex="-1" style="width: 960px; height: 600px; background: #000000; display: none;"></canvas>
     <div id="download-progress"></div>
     <script src="Build/build.loader.js"></script>
     <script>
-        let parts = {data: Array(10), wasm: Array(2)};
+        let fileParts = {data: Array(10), wasm: Array(2)};
         let transferredSize = 0;
         const progressElement = document.getElementById("download-progress");
 
         function updateText(size) {
             transferredSize += size;
-            progressElement.textContent = `${Math.floor(transferredSize / 1024)} MB`;
+            progressElement.textContent = `${Math.floor(transferredSize / 1048576)} MB`;
         }
 
         function combineArrays(arrays, totalLength) {
@@ -40,7 +67,7 @@
                 updateText(chunk.length);
             }
             const part = combineArrays(chunks, partLength);
-            parts[filename][index] = part;
+            fileParts[filename][index] = part;
         }
 
         async function loadGame() {
@@ -49,12 +76,15 @@
             for (i=0;i<2;i++) {promises.push(readPart("wasm", i))};
             await Promise.all(promises);
             let dataLength = 0;
-            for (part in parts.data) {dataLength += part.length};
-            const dataBlob = URL.createObjectURL(new Blob(combineArrays(parts.data, dataLength)));
+            for (part of fileParts.data) {dataLength += part.length};
+            const dataBlob = URL.createObjectURL(new Blob([combineArrays(fileParts.data, dataLength)]));
             let wasmLength = 0;
-            for (part in parts.wasm) {wasmLength += part.length};
-            const wasmBlob = URL.createObjectURL(new Blob(combineArrays(parts.wasm, wasmLength)));
+            for (part of fileParts.wasm) {wasmLength += part.length};
+            const wasmBlob = URL.createObjectURL(new Blob([combineArrays(fileParts.wasm, wasmLength)], {type: "application/wasm"}));
 
+            progressElement.style.display = "none";
+            const unityCanvas = document.getElementById("unity-canvas");
+            unityCanvas.style.display = "block";
             createUnityInstance(document.querySelector("#unity-canvas"), {
                 dataUrl: dataBlob,
                 frameworkUrl: "Build/build.framework.js",
@@ -65,6 +95,8 @@
                 productVersion: "1.0",
             });
         }
+
+        loadGame();
     </script>
     <script>
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
